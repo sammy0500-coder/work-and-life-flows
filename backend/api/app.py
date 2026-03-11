@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routers import workflows, nodes, executions, integrations
+from api.routers import workflows, nodes, executions, integrations, templates
 
 
 @asynccontextmanager
@@ -35,6 +35,7 @@ app.include_router(workflows.router, prefix="/api/workflows", tags=["workflows"]
 app.include_router(nodes.router, prefix="/api/nodes", tags=["nodes"])
 app.include_router(executions.router, prefix="/api/executions", tags=["executions"])
 app.include_router(integrations.router, prefix="/api/integrations", tags=["integrations"])
+app.include_router(templates.router, prefix="/api/templates", tags=["templates"])
 
 
 @app.get("/health")
