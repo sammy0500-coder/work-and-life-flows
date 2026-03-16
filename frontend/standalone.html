@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work and Life Flows</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, sans-serif; }
+
+    /* Chat bubbles */
+    .bubble {
+      max-width: 85%;
+      animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bubble-assistant {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1px solid #e2e8f0;
+    }
+    .dark .bubble-assistant {
+      background: linear-gradient(135deg, #1e293b 0%, #1a2535 100%);
+      border-color: #334155;
+    }
+
+    .bubble-user {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      color: white;
+    }
+
+    /* Choice buttons */
+    .choice-btn {
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    .choice-btn:hover {
+      border-color: #0ea5e9;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+    }
+    .choice-btn.selected {
+      border-color: #0ea5e9;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    }
+    .dark .choice-btn.selected {
+      background: linear-gradient(135deg, #0c4a6e 0%, #075985 100%);
+    }
+
+    /* Workflow step cards */
+    .step-card {
+      transition: all 0.2s;
+    }
+    .step-card:hover {
+      transform: scale(1.02);
+    }
+
+    /* Progress indicator */
+    .progress-dot {
+      transition: all 0.3s;
+    }
+    .progress-dot.active {
+      background: #0ea5e9;
+      transform: scale(1.3);
+    }
+    .progress-dot.completed {
+      background: #10b981;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+  </style>
+</head>
+<body class="h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <div class="h-full flex flex-col max-w-4xl mx-auto">
+
+    <!-- Header -->
+    <header class="flex-shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold">
+            W
+          </div>
+          <div>
+            <h1 class="font-bold text-lg">Work & Life Flows</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Build automations through conversation</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+          </button>
+          <button onclick="viewWorkflows()" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">
+            My Workflows
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chat Area -->
+    <main class="flex-1 overflow-y-auto px-6 py-6" id="chat-area">
+      <div id="messages" class="space-y-6">
+        <!-- Messages will be inserted here -->
+      </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="flex-shrink-0 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <div id="input-area">
+        <!-- Dynamic input will be shown here -->
+      </div>
+    </footer>
+  </div>
+
+  <!-- Workflows Panel (hidden by default) -->
+  <div id="workflows-panel" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50" onclick="closeWorkflows(event)">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-[600px] max-h-[80vh] overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+        <h2 class="font-bold text-xl">My Workflows</h2>
+        <button onclick="closeWorkflows()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto max-h-[60vh]" id="workflows-list">
+        <!-- Workflows will be listed here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:8000/api';
+
+    // Conversation state
+    let conversationState = {
+      stage: 'welcome', // welcome, choose_type, choose_domain, describe_goal, configure_trigger, configure_actions, review, complete
+      workflowType: null, // personal, work
+      domain: null,
+      goal: null,
+      trigger: null,
+      actions: [],
+      schedule: null
+    };
+
+    // Domains
+    const DOMAINS = {
+      personal: [
+        { id: 'health_fitness', name: 'Health & Fitness', icon: '💪', desc: 'Workouts, sleep, nutrition tracking' },
+        { id: 'finance', name: 'Personal Finance', icon: '💰', desc: 'Budgeting, expenses, investments' },
+        { id: 'home', name: 'Home & Smart Devices', icon: '🏠', desc: 'Automation, security, energy' },
+        { id: 'productivity', name: 'Daily Productivity', icon: '☀️', desc: 'Routines, tasks, reminders' },
+        { id: 'social', name: 'Social & Communication', icon: '📱', desc: 'Messages, posts, engagement' },
+        { id: 'learning', name: 'Learning & Growth', icon: '📚', desc: 'Courses, reading, skills' }
+      ],
+      work: [
+        { id: 'sales', name: 'Sales & CRM', icon: '💼', desc: 'Leads, deals, follow-ups' },
+        { id: 'marketing', name: 'Marketing', icon: '📢', desc: 'Campaigns, content, analytics' },
+        { id: 'support', name: 'Customer Support', icon: '🎧', desc: 'Tickets, responses, satisfaction' },
+        { id: 'hr', name: 'HR & Recruiting', icon: '👥', desc: 'Hiring, onboarding, reviews' },
+        { id: 'engineering', name: 'Engineering', icon: '💻', desc: 'Code, deploys, incidents' },
+        { id: 'operations', name: 'Operations', icon: '⚙️', desc: 'Processes, reports, compliance' }
+      ]
+    };
+
+    // Triggers
+    const TRIGGERS = [
+      { id: 'schedule', name: 'On a Schedule', icon: '🕐', desc: 'Run at specific times (daily, weekly, etc.)' },
+      { id: 'event', name: 'When Something Happens', icon: '⚡', desc: 'Triggered by an event in another app' },
+      { id: 'manual', name: 'When I Start It', icon: '👆', desc: 'Run manually when you want' },
+      { id: 'condition', name: 'When a Condition is Met', icon: '🎯', desc: 'Run when data meets criteria' }
+    ];
+
+    // Initialize
+    function init() {
+      initTheme();
+      showWelcome();
+    }
+
+    function initTheme() {
+      if (localStorage.theme === 'dark' || (!localStorage.theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    }
+
+    // Message helpers
+    function addMessage(content, isUser = false) {
+      const messages = document.getElementById('messages');
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = `bubble rounded-2xl px-5 py-4 ${isUser ? 'bubble-user' : 'bubble-assistant'}`;
+      bubble.innerHTML = content;
+
+      wrapper.appendChild(bubble);
+      messages.appendChild(wrapper);
+
+      // Scroll to bottom
+      const chatArea = document.getElementById('chat-area');
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function addChoices(choices, onSelect) {
+      const messages = document.getElementById('messages');
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex justify-start';
+
+      const container = document.createElement('div');
+      container.className = 'bubble bubble-assistant rounded-2xl p-4 grid gap-3';
+      container.style.maxWidth = '95%';
+
+      // Create grid based on number of choices
+      if (choices.length <= 3) {
+        container.style.gridTemplateColumns = 'repeat(1, 1fr)';
+      } else {
+        container.style.gridTemplateColumns = 'repeat(2, 1fr)';
+      }
+
+      choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn text-left p-4 rounded-xl bg-white dark:bg-slate-800 shadow-sm';
+        btn.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span class="text-2xl">${choice.icon || ''}</span>
+            <div>
+              <div class="font-semibold">${choice.name}</div>
+              ${choice.desc ? `<div class="text-sm text-slate-500 dark:text-slate-400 mt-1">${choice.desc}</div>` : ''}
+            </div>
+          </div>
+        `;
+        btn.onclick = () => {
+          // Mark as selected
+          container.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          setTimeout(() => onSelect(choice), 300);
+        };
+        container.appendChild(btn);
+      });
+
+      wrapper.appendChild(container);
+      messages.appendChild(wrapper);
+
+      const chatArea = document.getElementById('chat-area');
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function showTextInput(placeholder, onSubmit) {
+      const inputArea = document.getElementById('input-area');
+      inputArea.innerHTML = `
+        <div class="flex gap-3">
+          <input type="text" id="text-input" placeholder="${placeholder}"
+            class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border-0 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            onkeydown="if(event.key==='Enter')document.getElementById('send-btn').click()">
+          <button id="send-btn" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium rounded-xl hover:opacity-90 transition">
+            Continue
+          </button>
+        </div>
+      `;
+      document.getElementById('send-btn').onclick = () => {
+        const input = document.getElementById('text-input');
+        if (input.value.trim()) {
+          onSubmit(input.value.trim());
+        }
+      };
+      document.getElementById('text-input').focus();
+    }
+
+    function showButtons(buttons) {
+      const inputArea = document.getElementById('input-area');
+      inputArea.innerHTML = `
+        <div class="flex flex-wrap gap-3 justify-center">
+          ${buttons.map(btn => `
+            <button onclick="${btn.action}" class="px-5 py-2.5 ${btn.primary ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'} font-medium rounded-xl hover:opacity-90 transition">
+              ${btn.label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function clearInput() {
+      document.getElementById('input-area').innerHTML = '';
+    }
+
+    // Conversation flow
+    function showWelcome() {
+      conversationState.stage = 'welcome';
+
+      addMessage(`
+        <div class="space-y-3">
+          <div class="text-lg font-semibold">👋 Welcome to Work & Life Flows!</div>
+          <p class="text-slate-600 dark:text-slate-300">
+            I'll help you create powerful automations through a simple conversation.
+            No complicated diagrams – just tell me what you want to automate.
+          </p>
+          <p class="text-slate-500 dark:text-slate-400 text-sm">
+            Let's start by understanding what kind of workflow you want to build.
+          </p>
+        </div>
+      `);
+
+      setTimeout(() => {
+        addChoices([
+          { id: 'personal', name: 'Personal Life', icon: '🏡', desc: 'Health, finance, home, daily routines' },
+          { id: 'work', name: 'Work & Business', icon: '💼', desc: 'Sales, marketing, support, operations' }
+        ], selectType);
+      }, 500);
+    }
+
+    function selectType(choice) {
+      conversationState.workflowType = choice.id;
+      conversationState.stage = 'choose_domain';
+
+      addMessage(`${choice.icon} ${choice.name}`, true);
+
+      setTimeout(() => {
+        addMessage(`
+          <div class="space-y-2">
+            <div class="font-semibold">Great choice! What area would you like to automate?</div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Pick the category that best fits your goal.</p>
+          </div>
+        `);
+
+        setTimeout(() => {
+          addChoices(DOMAINS[choice.id], selectDomain);
+        }, 300);
+      }, 300);
+    }
+
+    function selectDomain(choice) {
+      conversationState.domain = choice;
+      conversationState.stage = 'describe_goal';
+
+      addMessage(`${choice.icon} ${choice.name}`, true);
+
+      setTimeout(() => {
+        addMessage(`
+          <div class="space-y-3">
+            <div class="font-semibold">Perfect! Now describe what you want to automate.</div>
+            <p class="text-slate-600 dark:text-slate-300">
+              Be specific about what should happen. For example:
+            </p>
+            <ul class="text-sm text-slate-500 dark:text-slate-400 space-y-1 ml-4">
+              <li>• "Send me a daily summary of my tasks at 8am"</li>
+              <li>• "When I receive a receipt email, log it to my expense tracker"</li>
+              <li>• "Remind me to drink water every 2 hours"</li>
+            </ul>
+          </div>
+        `);
+
+        showTextInput("Describe your automation goal...", submitGoal);
+      }, 300);
+    }
+
+    function submitGoal(goal) {
+      conversationState.goal = goal;
+      conversationState.stage = 'configure_trigger';
+
+      addMessage(goal, true);
+      clearInput();
+
+      setTimeout(() => {
+        addMessage(`
+          <div class="space-y-3">
+            <div class="font-semibold">I understand! Let me help you set this up.</div>
+            <p class="text-slate-600 dark:text-slate-300">
+              First, let's decide <strong>when</strong> this workflow should run.
+            </p>
+          </div>
+        `);
+
+        setTimeout(() => {
+          addChoices(TRIGGERS, selectTrigger);
+        }, 300);
+      }, 300);
+    }
+
+    function selectTrigger(choice) {
+      conversationState.trigger = choice;
+      conversationState.stage = 'configure_trigger_details';
+
+      addMessage(`${choice.icon} ${choice.name}`, true);
+
+      setTimeout(() => {
+        if (choice.id === 'schedule') {
+          showScheduleConfig();
+        } else if (choice.id === 'event') {
+          showEventConfig();
+        } else {
+          // Manual or condition - move to actions
+          showActionsConfig();
+        }
+      }, 300);
+    }
+
+    function showScheduleConfig() {
+      addMessage(`
+        <div class="space-y-3">
+          <div class="font-semibold">How often should this run?</div>
+        </div>
+      `);
+
+      setTimeout(() => {
+        addChoices([
+          { id: 'daily', name: 'Every Day', icon: '📅', desc: 'Run once per day' },
+          { id: 'weekly', name: 'Every Week', icon: '📆', desc: 'Run on specific days' },
+          { id: 'hourly', name: 'Every Hour', icon: '⏰', desc: 'Run multiple times per day' },
+          { id: 'custom', name: 'Custom Schedule', icon: '⚙️', desc: 'Set specific times' }
+        ], (choice) => {
+          conversationState.schedule = choice;
+          addMessage(`${choice.icon} ${choice.name}`, true);
+          showActionsConfig();
+        });
+      }, 300);
+    }
+
+    function showEventConfig() {
+      addMessage(`
+        <div class="space-y-3">
+          <div class="font-semibold">What event should trigger this?</div>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Select an app to see available triggers.</p>
+        </div>
+      `);
+
+      setTimeout(() => {
+        addChoices([
+          { id: 'email', name: 'New Email', icon: '📧', desc: 'When you receive an email' },
+          { id: 'calendar', name: 'Calendar Event', icon: '📅', desc: 'Before/after meetings' },
+          { id: 'form', name: 'Form Submission', icon: '📝', desc: 'When someone submits a form' },
+          { id: 'webhook', name: 'Custom Webhook', icon: '🔗', desc: 'HTTP request from any app' }
+        ], (choice) => {
+          addMessage(`${choice.icon} ${choice.name}`, true);
+          showActionsConfig();
+        });
+      }, 300);
+    }
+
+    function showActionsConfig() {
+      conversationState.stage = 'configure_actions';
+
+      addMessage(`
+        <div class="space-y-3">
+          <div class="font-semibold">Now let's define what actions to take.</div>
+          <p class="text-slate-600 dark:text-slate-300">
+            Based on your goal: "<em>${conversationState.goal}</em>"
+          </p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            I'll suggest some actions. You can add, remove, or modify them.
+          </p>
+        </div>
+      `);
+
+      // AI-suggested actions based on goal (simplified)
+      const suggestedActions = getSuggestedActions(conversationState.goal);
+
+      setTimeout(() => {
+        addMessage(`
+          <div class="space-y-4">
+            <div class="font-semibold">Suggested workflow steps:</div>
+            ${suggestedActions.map((action, i) => `
+              <div class="step-card flex items-center gap-3 p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm">
+                <div class="w-8 h-8 rounded-full bg-cyan-100 dark:bg-cyan-900 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold text-sm">${i + 1}</div>
+                <div class="flex-1">
+                  <div class="font-medium">${action.name}</div>
+                  <div class="text-sm text-slate-500 dark:text-slate-400">${action.desc}</div>
+                </div>
+                <span class="text-xl">${action.icon}</span>
+              </div>
+            `).join('')}
+          </div>
+        `);
+
+        conversationState.actions = suggestedActions;
+
+        setTimeout(() => {
+          showButtons([
+            { label: 'Looks good! Continue', action: 'showReview()', primary: true },
+            { label: 'Add another step', action: 'addAction()' },
+            { label: 'Modify steps', action: 'modifyActions()' }
+          ]);
+        }, 300);
+      }, 500);
+    }
+
+    function getSuggestedActions(goal) {
+      // Simplified AI suggestion based on keywords
+      const goalLower = goal.toLowerCase();
+
+      if (goalLower.includes('email') || goalLower.includes('send')) {
+        return [
+          { id: 'fetch', name: 'Gather Data', icon: '📥', desc: 'Collect information needed for the email' },
+          { id: 'ai', name: 'Generate Content', icon: '🤖', desc: 'Use AI to create personalized content' },
+          { id: 'email', name: 'Send Email', icon: '📧', desc: 'Deliver the email to recipients' }
+        ];
+      } else if (goalLower.includes('remind') || goalLower.includes('notification')) {
+        return [
+          { id: 'check', name: 'Check Condition', icon: '✅', desc: 'Verify if reminder is needed' },
+          { id: 'notify', name: 'Send Notification', icon: '🔔', desc: 'Push notification to your device' }
+        ];
+      } else if (goalLower.includes('track') || goalLower.includes('log')) {
+        return [
+          { id: 'collect', name: 'Collect Data', icon: '📊', desc: 'Gather the data to track' },
+          { id: 'process', name: 'Process & Format', icon: '⚙️', desc: 'Clean and organize the data' },
+          { id: 'store', name: 'Save to Database', icon: '💾', desc: 'Store in your tracking system' },
+          { id: 'report', name: 'Generate Report', icon: '📈', desc: 'Create summary visualization' }
+        ];
+      } else {
+        return [
+          { id: 'trigger', name: 'Start Workflow', icon: '⚡', desc: 'Initialize the automation' },
+          { id: 'ai', name: 'AI Processing', icon: '🤖', desc: 'Analyze and process with AI' },
+          { id: 'action', name: 'Take Action', icon: '🎯', desc: 'Execute the main task' },
+          { id: 'notify', name: 'Send Confirmation', icon: '✅', desc: 'Notify when complete' }
+        ];
+      }
+    }
+
+    function addAction() {
+      addMessage("Add another step", true);
+      clearInput();
+
+      addMessage(`
+        <div class="space-y-3">
+          <div class="font-semibold">What additional step do you need?</div>
+        </div>
+      `);
+
+      setTimeout(() => {
+        addChoices([
+          { id: 'ai', name: 'AI Processing', icon: '🤖', desc: 'Use LLM to analyze or generate' },
+          { id: 'notify', name: 'Send Notification', icon: '🔔', desc: 'Alert via email, Slack, SMS' },
+          { id: 'data', name: 'Fetch Data', icon: '📥', desc: 'Get data from an API or database' },
+          { id: 'condition', name: 'Add Condition', icon: '🔀', desc: 'Branch based on criteria' },
+          { id: 'delay', name: 'Wait / Delay', icon: '⏳', desc: 'Pause before next step' },
+          { id: 'custom', name: 'Custom Action', icon: '⚙️', desc: 'Describe a custom step' }
+        ], (choice) => {
+          conversationState.actions.push({
+            id: choice.id,
+            name: choice.name,
+            icon: choice.icon,
+            desc: 'Custom action'
+          });
+          addMessage(`${choice.icon} ${choice.name}`, true);
+          showActionsConfig();
+        });
+      }, 300);
+    }
+
+    function modifyActions() {
+      addMessage("Modify steps", true);
+      clearInput();
+
+      addMessage(`
+        <div class="space-y-3">
+          <div class="font-semibold">What would you like to change?</div>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Describe the modification you want to make.</p>
+        </div>
+      `);
+
+      showTextInput("Describe the change...", (text) => {
+        addMessage(text, true);
+        clearInput();
+
+        addMessage(`
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-green-500">✓</span>
+              <span class="font-medium">Got it! I've noted that change.</span>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              This feedback will be used to improve your workflow.
+            </p>
+          </div>
+        `);
+
+        setTimeout(() => {
+          showActionsConfig();
+        }, 500);
+      });
+    }
+
+    function showReview() {
+      conversationState.stage = 'review';
+      clearInput();
+
+      addMessage("Looks good! Continue", true);
+
+      setTimeout(() => {
+        addMessage(`
+          <div class="space-y-4">
+            <div class="font-semibold text-lg">📋 Here's your workflow summary:</div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-4 space-y-3 shadow-sm">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">${conversationState.domain.icon}</span>
+                <div>
+                  <div class="text-sm text-slate-500 dark:text-slate-400">Category</div>
+                  <div class="font-medium">${conversationState.domain.name}</div>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 dark:border-slate-700 pt-3">
+                <div class="text-sm text-slate-500 dark:text-slate-400">Goal</div>
+                <div class="font-medium">${conversationState.goal}</div>
+              </div>
+
+              <div class="border-t border-slate-100 dark:border-slate-700 pt-3">
+                <div class="flex items-center gap-3">
+                  <span class="text-xl">${conversationState.trigger.icon}</span>
+                  <div>
+                    <div class="text-sm text-slate-500 dark:text-slate-400">Trigger</div>
+                    <div class="font-medium">${conversationState.trigger.name}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 dark:border-slate-700 pt-3">
+                <div class="text-sm text-slate-500 dark:text-slate-400 mb-2">Actions (${conversationState.actions.length} steps)</div>
+                <div class="flex flex-wrap gap-2">
+                  ${conversationState.actions.map(a => `
+                    <span class="px-3 py-1 bg-slate-100 dark:bg-slate-700 rounded-full text-sm flex items-center gap-1">
+                      ${a.icon} ${a.name}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <p class="text-slate-600 dark:text-slate-300">
+              Does this look correct? I can make changes or we can activate it now.
+            </p>
+          </div>
+        `);
+
+        setTimeout(() => {
+          showButtons([
+            { label: '🚀 Activate Workflow', action: 'activateWorkflow()', primary: true },
+            { label: 'Make Changes', action: 'makeChanges()' },
+            { label: 'Start Over', action: 'startOver()' }
+          ]);
+        }, 300);
+      }, 300);
+    }
+
+    function activateWorkflow() {
+      conversationState.stage = 'complete';
+      clearInput();
+
+      addMessage("🚀 Activate Workflow", true);
+
+      // Save workflow
+      const workflow = {
+        id: Date.now().toString(),
+        name: conversationState.goal.substring(0, 50),
+        domain: conversationState.domain,
+        goal: conversationState.goal,
+        trigger: conversationState.trigger,
+        actions: conversationState.actions,
+        schedule: conversationState.schedule,
+        active: true,
+        createdAt: new Date().toISOString()
+      };
+
+      const workflows = JSON.parse(localStorage.getItem('workflows') || '[]');
+      workflows.push(workflow);
+      localStorage.setItem('workflows', JSON.stringify(workflows));
+
+      setTimeout(() => {
+        addMessage(`
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
+                <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+              <div>
+                <div class="font-semibold text-lg text-green-600 dark:text-green-400">Workflow Activated!</div>
+                <div class="text-sm text-slate-500 dark:text-slate-400">Your automation is now running</div>
+              </div>
+            </div>
+
+            <div class="bg-slate-100 dark:bg-slate-800 rounded-xl p-4">
+              <div class="text-sm text-slate-600 dark:text-slate-300">
+                <strong>What happens next:</strong>
+                <ul class="mt-2 space-y-1 ml-4">
+                  <li>• Your workflow will run based on the trigger you set</li>
+                  <li>• You'll receive notifications about its activity</li>
+                  <li>• You can view, edit, or pause it anytime from "My Workflows"</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `);
+
+        setTimeout(() => {
+          showButtons([
+            { label: 'Create Another Workflow', action: 'startOver()', primary: true },
+            { label: 'View My Workflows', action: 'viewWorkflows()' }
+          ]);
+        }, 300);
+      }, 500);
+    }
+
+    function makeChanges() {
+      clearInput();
+      addMessage("Make Changes", true);
+
+      addMessage(`
+        <div class="space-y-3">
+          <div class="font-semibold">What would you like to change?</div>
+        </div>
+      `);
+
+      setTimeout(() => {
+        addChoices([
+          { id: 'goal', name: 'Change Goal', icon: '🎯', desc: 'Modify what you want to automate' },
+          { id: 'trigger', name: 'Change Trigger', icon: '⚡', desc: 'Change when it runs' },
+          { id: 'actions', name: 'Change Actions', icon: '⚙️', desc: 'Modify the workflow steps' }
+        ], (choice) => {
+          addMessage(`${choice.icon} ${choice.name}`, true);
+          if (choice.id === 'goal') {
+            conversationState.stage = 'describe_goal';
+            addMessage(`
+              <div class="space-y-2">
+                <div class="font-semibold">Describe your new goal:</div>
+              </div>
+            `);
+            showTextInput("Describe your automation goal...", submitGoal);
+          } else if (choice.id === 'trigger') {
+            addChoices(TRIGGERS, selectTrigger);
+          } else {
+            showActionsConfig();
+          }
+        });
+      }, 300);
+    }
+
+    function startOver() {
+      clearInput();
+      document.getElementById('messages').innerHTML = '';
+      conversationState = {
+        stage: 'welcome',
+        workflowType: null,
+        domain: null,
+        goal: null,
+        trigger: null,
+        actions: [],
+        schedule: null
+      };
+      showWelcome();
+    }
+
+    // Workflows panel
+    function viewWorkflows() {
+      const panel = document.getElementById('workflows-panel');
+      const list = document.getElementById('workflows-list');
+
+      const workflows = JSON.parse(localStorage.getItem('workflows') || '[]');
+
+      if (workflows.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-8">
+            <div class="text-4xl mb-4">📭</div>
+            <p class="text-slate-500 dark:text-slate-400">No workflows yet</p>
+            <p class="text-sm text-slate-400 dark:text-slate-500 mt-1">Create your first automation above!</p>
+          </div>
+        `;
+      } else {
+        list.innerHTML = workflows.map(w => `
+          <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-xl mb-3 hover:border-cyan-500 transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">${w.domain?.icon || '📋'}</span>
+                <div>
+                  <div class="font-semibold">${w.name || w.goal?.substring(0, 40) || 'Untitled'}</div>
+                  <div class="text-sm text-slate-500 dark:text-slate-400">${w.trigger?.name || 'No trigger'}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-1 ${w.active ? 'bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'} rounded-full text-xs font-medium">
+                  ${w.active ? 'Active' : 'Paused'}
+                </span>
+                <button onclick="deleteWorkflow('${w.id}')" class="p-1 hover:bg-red-100 dark:hover:bg-red-900 rounded text-red-500">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      panel.classList.remove('hidden');
+      panel.classList.add('flex');
+    }
+
+    function closeWorkflows(event) {
+      if (!event || event.target === document.getElementById('workflows-panel')) {
+        document.getElementById('workflows-panel').classList.add('hidden');
+        document.getElementById('workflows-panel').classList.remove('flex');
+      }
+    }
+
+    function deleteWorkflow(id) {
+      if (confirm('Delete this workflow?')) {
+        const workflows = JSON.parse(localStorage.getItem('workflows') || '[]');
+        const filtered = workflows.filter(w => w.id !== id);
+        localStorage.setItem('workflows', JSON.stringify(filtered));
+        viewWorkflows();
+      }
+    }
+
+    // Initialize
+    init();
+  </script>
+</body>
+</html>
